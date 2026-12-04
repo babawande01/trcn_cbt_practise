@@ -53,7 +53,7 @@ npm test
 ## Included
 
 - Email/password learner sign-up, login, and sign-out using Supabase Auth.
-- 50 original multiple-choice questions across five populated topics, loaded from the authenticated backend; a General topic is available for admin-added questions.
+- 50 multiple-choice questions across five populated topics, loaded from the authenticated backend. Numeracy, ICT, Safeguarding, Literacy, Pedagogy, and General are also available as categories for admin-added questions.
 - Admin console for question editing, learner access management, and recent exam-result review.
 - Admin PDF import with browser-side text extraction, OCR for scanned pages, and a question review step.
 - Five-choice A–E questions in the admin editor, PDF importer, learner exams, and AI suggestion validation, while keeping existing four-choice questions compatible.

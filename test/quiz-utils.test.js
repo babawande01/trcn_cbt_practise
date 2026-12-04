@@ -9,7 +9,7 @@ import { topics } from "../src/topics.js";
 test("the question bank has 50 complete questions across five populated topics and includes General", () => {
   assert.equal(questions.length, 50);
   assert.equal(new Set(questions.map((question) => question.id)).size, questions.length);
-  assert.equal(topics.length, 6);
+  assert.equal(topics.length, 11);
   assert.ok(topics.some((topic) => topic.id === "general" && topic.name === "General"));
   assert.equal(new Set(questions.map((question) => question.topic)).size, 5);
   for (const question of questions) {
@@ -17,6 +17,22 @@ test("the question bank has 50 complete questions across five populated topics a
     assert.ok([4, 5].includes(question.options.length), `${question.id} should have four or five choices`);
     assert.ok(question.answer >= 0 && question.answer < question.options.length, `Invalid answer for ${question.id}`);
     assert.ok(question.explanation.length > 0, `Missing explanation for ${question.id}`);
+  }
+});
+
+test("the five added topics have descriptions and are ready for questions", () => {
+  const expectedDescriptions = {
+    numeracy: "Test your mathematical and numerical reasoning skills",
+    ict: "Assess your information and communication technology knowledge",
+    safeguarding: "Evaluate your understanding of student safety and protection",
+    literacy: "Practice your language and literacy comprehension",
+    pedagogy: "Test your teaching methods and educational strategies",
+  };
+
+  for (const [topicId, description] of Object.entries(expectedDescriptions)) {
+    const topic = topics.find((item) => item.id === topicId);
+    assert.equal(topic?.description, description);
+    assert.equal(getTopicQuestionCount(topicId, questions), 0);
   }
 });
 

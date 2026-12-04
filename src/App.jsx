@@ -673,6 +673,7 @@ function AuthScreen({ configured = true, loading = false, loadingMessage = "Plea
 
 function Dashboard({ activeNav, mode, setMode, selectedTopic, setSelectedTopic, practiceCount, setPracticeCount, topicCount, questionCount, topicCounts, topicName, attempts, bestScore, recentAttempts, historyError, historyLoading, bankError, accountError, startingAttempt, email, onStart, onOpenResults, onSelectAttempt, onSignOut }) {
   const examSettings = getExamSettings(selectedTopic, topicCount);
+  const populatedTopicCount = Object.values(topicCounts).filter((count) => count > 0).length;
 
   return (
     <>
@@ -697,7 +698,7 @@ function Dashboard({ activeNav, mode, setMode, selectedTopic, setSelectedTopic, 
         </section>
 
         <section className="stats-grid" aria-label="Your practice statistics">
-          <StatCard icon="practice" label="Questions in bank" value={String(questionCount)} detail="Across 5 key topics" tone="blue" />
+          <StatCard icon="practice" label="Questions in bank" value={String(questionCount)} detail={`Across ${populatedTopicCount} populated topics`} tone="blue" />
           <StatCard icon="chart" label="Attempts completed" value={String(attempts.length)} detail={attempts.length ? "Keep building your rhythm" : "Your first one is waiting"} tone="orange" />
           <StatCard icon="check" label="Personal best" value={bestScore === null ? "—" : `${bestScore}%`} detail={bestScore === null ? "Complete a practice to set one" : "Your highest score so far"} tone="green" />
         </section>
@@ -721,7 +722,7 @@ function Dashboard({ activeNav, mode, setMode, selectedTopic, setSelectedTopic, 
                 {topics.map((topic) => (
                   <button key={topic.id} className={`topic-option ${selectedTopic === topic.id ? "selected" : ""}`} onClick={() => setSelectedTopic(topic.id)} aria-pressed={selectedTopic === topic.id} disabled={topicCounts[topic.id] === 0} title={topicCounts[topic.id] === 0 ? "No questions are available in this topic yet." : undefined}>
                     <span className={`topic-icon topic-${topic.color}`}><span>{topic.id === "professional" ? "✦" : topic.id === "psychology" ? "◉" : topic.id === "curriculum" ? "▤" : topic.id === "assessment" ? "✓" : topic.id === "general" ? "G" : "⌂"}</span></span>
-                    <span className="topic-label"><strong>{topic.shortName}</strong><small>{topicCounts[topic.id] === 0 ? "No questions yet" : topic.name}</small></span><span className="topic-qty">{topicCounts[topic.id] ?? 0}</span>
+                    <span className="topic-label"><strong>{topic.shortName}</strong><small>{topic.description ?? (topicCounts[topic.id] === 0 ? "No questions yet" : topic.name)}</small></span><span className="topic-qty">{topicCounts[topic.id] ?? 0}</span>
                   </button>
                 ))}
               </div>
