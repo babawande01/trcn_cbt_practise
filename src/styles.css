@@ -339,6 +339,7 @@ h1, h2, h3, p { margin-top: 0; }
   .dashboard-wrap { padding-right: 12px; padding-left: 12px; }
   .stats-grid { grid-template-columns: minmax(0, 1fr); }
   .stat-card { min-height: 68px; padding: 9px 12px; }
+  .stat-decoration { display: none; }
   .stat-copy { grid-template-columns: minmax(0, 1fr) auto; align-items: center; flex: 1; }
   .stat-copy strong { grid-column: 2; grid-row: 1 / span 2; }
   .stat-copy small { grid-column: 1; }
