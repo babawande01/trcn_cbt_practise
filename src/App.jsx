@@ -34,6 +34,7 @@ function Icon({ name, size = 20 }) {
     home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v12h14V9M9 21v-7h6v7" /></>,
     practice: <><circle cx="12" cy="12" r="9" /><path d="m9 12 2 2 4-5" /></>,
     chart: <><path d="M4 19V5M4 19h17" /><path d="m7 15 4-4 3 2 6-7" /></>,
+    message: <><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z" /></>,
     arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
     clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
     check: <path d="m5 12 4 4L19 6" />,
@@ -452,6 +453,7 @@ function App() {
             <nav className="side-nav" aria-label="Main navigation">
               <button className={activeNav === "home" ? "nav-item active" : "nav-item"} onClick={() => handleNavigation("home")}><Icon name="home" /> Dashboard</button>
               <button className={activeNav === "practice" ? "nav-item active" : "nav-item"} onClick={() => { setActiveNav("practice"); setScreen("home"); window.setTimeout(() => document.getElementById("practice-setup")?.scrollIntoView({ behavior: "smooth" }), 0); }}><Icon name="practice" /> Practice</button>
+              <button className={activeNav === "feedback" ? "nav-item active" : "nav-item"} onClick={() => { setActiveNav("feedback"); setScreen("home"); window.setTimeout(() => document.getElementById("feedback-section")?.scrollIntoView({ behavior: "smooth" }), 0); }}><Icon name="message" /> Feedback</button>
               <button className={activeNav === "results" ? "nav-item active" : "nav-item"} onClick={() => handleNavigation("results")} disabled={!result}><Icon name="chart" /> My results</button>
               {account.role === "admin" && <button className={activeNav === "admin" ? "nav-item active" : "nav-item"} onClick={() => handleNavigation("admin")}><Icon name="admin" /> Admin console</button>}
             </nav>
@@ -509,6 +511,8 @@ function App() {
                 accountError={accountError}
                 startingAttempt={startingAttempt}
                 email={user.email}
+                userId={user.id}
+                supabase={supabase}
                 onSelectAttempt={(attempt) => {
                   setResult(attempt);
                   const bankById = new Map(questionBank.map((question) => [question.id, question]));
@@ -671,9 +675,43 @@ function AuthScreen({ configured = true, loading = false, loadingMessage = "Plea
   );
 }
 
-function Dashboard({ activeNav, mode, setMode, selectedTopic, setSelectedTopic, practiceCount, setPracticeCount, topicCount, questionCount, topicCounts, topicName, attempts, bestScore, recentAttempts, historyError, historyLoading, bankError, accountError, startingAttempt, email, onStart, onOpenResults, onSelectAttempt, onSignOut }) {
+function Dashboard({ activeNav, mode, setMode, selectedTopic, setSelectedTopic, practiceCount, setPracticeCount, topicCount, questionCount, topicCounts, topicName, attempts, bestScore, recentAttempts, historyError, historyLoading, bankError, accountError, startingAttempt, email, userId, supabase, onStart, onOpenResults, onSelectAttempt, onSignOut }) {
+  const [feedbackCategory, setFeedbackCategory] = useState("suggestion");
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [feedbackSending, setFeedbackSending] = useState(false);
+  const [feedbackError, setFeedbackError] = useState("");
+  const [feedbackNotice, setFeedbackNotice] = useState("");
   const examSettings = getExamSettings(selectedTopic, topicCount);
   const populatedTopicCount = Object.values(topicCounts).filter((count) => count > 0).length;
+
+  const submitFeedback = async (event) => {
+    event.preventDefault();
+    if (feedbackSending) return;
+    const message = feedbackMessage.trim();
+    if (message.length < 3) {
+      setFeedbackError("Please enter at least 3 characters of feedback.");
+      return;
+    }
+
+    setFeedbackSending(true);
+    setFeedbackError("");
+    setFeedbackNotice("");
+    try {
+      const { error } = await supabase.from("app_feedback").insert({
+        user_id: userId,
+        category: feedbackCategory,
+        message,
+      });
+      if (error) throw error;
+      setFeedbackMessage("");
+      setFeedbackNotice("Thanks for your feedback. It has been sent to the app admin.");
+    } catch (error) {
+      console.error("Could not submit app feedback.", error);
+      setFeedbackError("Your feedback could not be sent. Please try again or contact the app admin.");
+    } finally {
+      setFeedbackSending(false);
+    }
+  };
 
   return (
     <>
@@ -765,6 +803,23 @@ function Dashboard({ activeNav, mode, setMode, selectedTopic, setSelectedTopic, 
           ) : (
             <div className="recent-list">{recentAttempts.map((attempt, index) => <button className="recent-item recent-item-button" onClick={() => onSelectAttempt(attempt)} key={`${attempt.date}-${index}`}><span className="recent-check"><Icon name="check" size={16} /></span><span className="recent-title"><strong>{attempt.topicName}</strong><small>{new Date(attempt.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {attempt.total} questions</small></span><span className="recent-mode">{attempt.mode === "exam" ? "Timed exam" : "Study mode"}</span><strong className={attempt.percentage >= 70 ? "score-good" : "score-low"}>{attempt.percentage}%</strong></button>)}</div>
           )}
+        </section>
+        <section className="feedback-section" id="feedback-section">
+          <div className="recent-head"><div><span className="section-kicker">HELP US IMPROVE</span><h2>Feedback on the app</h2></div></div>
+          <form className="feedback-form" onSubmit={submitFeedback}>
+            <p>Your feedback will be sent privately to the app admin.</p>
+            <label htmlFor="feedback-category">What is your feedback about?</label>
+            <select id="feedback-category" value={feedbackCategory} onChange={(event) => setFeedbackCategory(event.target.value)}>
+              <option value="suggestion">Suggestion</option>
+              <option value="bug">Problem or error</option>
+              <option value="other">Other feedback</option>
+            </select>
+            <label htmlFor="feedback-message">Your feedback</label>
+            <textarea id="feedback-message" value={feedbackMessage} onChange={(event) => setFeedbackMessage(event.target.value)} placeholder="Tell us what is working well or what could be improved…" minLength={3} maxLength={3000} rows={5} required />
+            <div className="feedback-form-footer"><small>{feedbackMessage.length}/3000 characters</small><button className="button button-primary" type="submit" disabled={feedbackSending}>{feedbackSending ? "Sending…" : "Send feedback"}</button></div>
+            {feedbackError && <p className="feedback-error" role="alert">{feedbackError}</p>}
+            {feedbackNotice && <p className="feedback-notice" role="status">{feedbackNotice}</p>}
+          </form>
         </section>
         <footer className="page-footer"><span>Made for steady progress.</span><span>Practice content is for revision and is not an official TRCN publication.</span></footer>
       </div>

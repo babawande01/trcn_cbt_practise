@@ -13,13 +13,13 @@ Copy-Item .env.example .env.local
 Add your Supabase project URL and public anon/publishable key to `.env.local`, then configure the backend:
 
 1. Create a Supabase project.
-2. In the Supabase SQL Editor, run `supabase/schema.sql`, followed by `supabase/seed.sql`. If this project was already configured, re-run the updated `supabase/schema.sql` to allow five-choice questions; existing four-choice questions remain valid.
+2. In the Supabase SQL Editor, run `supabase/schema.sql`, followed by `supabase/seed.sql`. If this project was already configured, re-run the updated `supabase/schema.sql` to install the latest tables and access policies; existing questions remain valid.
 3. In **Authentication → Providers**, enable email/password sign-in. Choose whether email confirmation should be required.
 4. Add the local and deployed app URLs to the Supabase Auth URL configuration.
 5. Create your learner account in the app. To make it an admin, replace the example email in `supabase/promote_admin.sql` with that account's email and run the script in the Supabase SQL Editor. Sign out and back in to load the admin role.
 6. Start the app with `npm run dev`.
 
-The app requires an authenticated, active account before it requests the question bank. Questions are stored in Supabase with row-level security; attempt history is stored per learner, with policies restricting learner access to their own records. Admins can manage questions, review learner accounts and recent results, and pause or restore learner access. Admin promotion is manual in SQL and is never available through public sign-up.
+The app requires an authenticated, active account before it requests the question bank. Questions are stored in Supabase with row-level security; attempt history is stored per learner, with policies restricting learner access to their own records. Learners can send app feedback from the dashboard, and admins can review it in the Admin console. Feedback is only readable by admins. Admins can manage questions, review learner accounts and recent results, and pause or restore learner access. Admin promotion is manual in SQL and is never available through public sign-up.
 
 Admins can select **Import PDF** in the Admin console to extract selectable text and OCR scanned pages, review/edit the detected multiple-choice questions, then import them into the shared bank. Choices A–E, answer E, and answer keys ending in E are supported. Four-choice questions remain supported; use **Add option E** in the review editor if a fifth choice is needed. PDFs are processed in the browser and are not uploaded or stored; only the questions confirmed for import are saved. The import currently supports English OCR, PDFs up to 25 MB and 100 pages, and up to 250 detected questions per file. OCR may download its worker and English language data the first time, so an internet connection is required for scanned PDFs.
 
@@ -55,6 +55,7 @@ npm test
 - Email/password learner sign-up, login, and sign-out using Supabase Auth.
 - 50 multiple-choice questions across five populated topics, loaded from the authenticated backend. Numeracy, ICT, Safeguarding, Literacy, Pedagogy, and General are also available as categories for admin-added questions.
 - Admin console for question editing, learner access management, and recent exam-result review.
+- Learner feedback form with an admin-only feedback inbox.
 - Admin PDF import with browser-side text extraction, OCR for scanned pages, and a question review step.
 - Five-choice A–E questions in the admin editor, PDF importer, learner exams, and AI suggestion validation, while keeping existing four-choice questions compatible.
 - Optional, admin-only Gemini suggestions for missing PDF-import answers and explanations through a Supabase Edge Function.

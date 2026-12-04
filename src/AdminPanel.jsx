@@ -34,6 +34,7 @@ function AdminPanel({ supabase, adminUserId, email, questions, onQuestionsChange
   const [section, setSection] = useState("questions");
   const [learners, setLearners] = useState([]);
   const [attempts, setAttempts] = useState([]);
+  const [feedback, setFeedback] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -63,12 +64,13 @@ function AdminPanel({ supabase, adminUserId, email, questions, onQuestionsChange
     setLoading(true);
     setLoadError("");
     try {
-      const [profilesResult, rolesResult, attemptsResult] = await Promise.all([
+      const [profilesResult, rolesResult, attemptsResult, feedbackResult] = await Promise.all([
         supabase.from("learner_profiles").select("user_id, email, is_active, created_at").order("created_at", { ascending: false }),
         supabase.from("user_roles").select("user_id, role"),
         supabase.from("exam_attempts").select("id, user_id, percentage, correct_count, total_count, mode, topic_name, created_at").order("created_at", { ascending: false }).limit(200),
+        supabase.from("app_feedback").select("id, user_id, category, message, created_at").order("created_at", { ascending: false }).limit(300),
       ]);
-      const failed = [profilesResult, rolesResult, attemptsResult].find((result) => result.error);
+      const failed = [profilesResult, rolesResult, attemptsResult, feedbackResult].find((result) => result.error);
       if (failed?.error) throw failed.error;
       const roleByUser = new Map(rolesResult.data.map((record) => [record.user_id, record.role]));
       setLearners(profilesResult.data.map((profile) => ({
@@ -76,6 +78,7 @@ function AdminPanel({ supabase, adminUserId, email, questions, onQuestionsChange
         role: roleByUser.get(profile.user_id) ?? "learner",
       })));
       setAttempts(attemptsResult.data);
+      setFeedback(feedbackResult.data);
     } catch (error) {
       console.error("Could not load admin data.", error);
       setLoadError("Admin data could not be loaded. Confirm you have applied the latest Supabase schema and are signed in with an admin account.");
@@ -391,6 +394,7 @@ function AdminPanel({ supabase, adminUserId, email, questions, onQuestionsChange
           <button className={section === "pdf-import" ? "admin-tab selected" : "admin-tab"} onClick={() => setSection("pdf-import")}>Import PDF</button>
           <button className={section === "learners" ? "admin-tab selected" : "admin-tab"} onClick={() => setSection("learners")}>Learners</button>
           <button className={section === "results" ? "admin-tab selected" : "admin-tab"} onClick={() => setSection("results")}>Exam results</button>
+          <button className={section === "feedback" ? "admin-tab selected" : "admin-tab"} onClick={() => setSection("feedback")}>Feedback ({feedback.length})</button>
         </nav>
         {loadError && <p className="admin-alert" role="alert">{loadError}</p>}
         {actionError && <p className="admin-alert" role="alert">{actionError}</p>}
@@ -550,6 +554,19 @@ function AdminPanel({ supabase, adminUserId, email, questions, onQuestionsChange
                   {attempts.map((attempt) => <tr key={attempt.id}><td><strong>{learnerById.get(attempt.user_id)?.email ?? "Unknown learner"}</strong></td><td>{attempt.topic_name}</td><td>{attempt.mode === "exam" ? "Timed exam" : "Study mode"}</td><td><strong className={attempt.percentage >= 70 ? "score-good" : "score-low"}>{attempt.percentage}%</strong><small>{attempt.correct_count}/{attempt.total_count} correct</small></td><td>{new Date(attempt.created_at).toLocaleString()}</td></tr>)}
                   {attempts.length === 0 && <tr><td colSpan="5">No exam attempts have been submitted yet.</td></tr>}
                 </tbody></table></div>
+              </section>
+            )}
+            {section === "feedback" && (
+              <section className="admin-panel">
+                <div className="admin-panel-heading"><div><h2>Learner feedback</h2><p>Recent feedback sent from the app. Showing up to {feedback.length} submissions.</p></div></div>
+                <div className="feedback-inbox">
+                  {feedback.length === 0 ? <p className="admin-empty">No feedback has been submitted yet.</p> : feedback.map((item) => (
+                    <article className="feedback-inbox-item" key={item.id}>
+                      <div className="feedback-inbox-heading"><span className="feedback-category">{item.category === "bug" ? "Problem or error" : item.category === "suggestion" ? "Suggestion" : "Other feedback"}</span><strong>{learnerById.get(item.user_id)?.email ?? "Unknown learner"}</strong><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time></div>
+                      <p>{item.message}</p>
+                    </article>
+                  ))}
+                </div>
               </section>
             )}
           </>
