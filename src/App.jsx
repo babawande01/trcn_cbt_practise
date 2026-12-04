@@ -772,7 +772,7 @@ function Dashboard({ activeNav, mode, setMode, selectedTopic, setSelectedTopic, 
 }
 
 function StatCard({ icon, label, value, detail, tone }) {
-  return <div className="stat-card"><span className={`stat-icon stat-${tone}`}><Icon name={icon} /></span><div className="stat-copy"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div><span className="stat-decoration">✳</span></div>;
+  return <div className="stat-card"><span className={`stat-icon stat-${tone}`}><Icon name={icon} /></span><div className="stat-copy"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div></div>;
 }
 
 function QuizScreen({ question, index, questions: attemptQuestions, answers, marked, secondsLeft, mode, onAnswer, onMark, onGoTo, onPrevious, onNext, onFinish, onExit, onSignOut }) {
